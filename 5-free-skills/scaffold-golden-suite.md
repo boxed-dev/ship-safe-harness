@@ -10,9 +10,9 @@ output: evals/<suite>.jsonl + a grader + a persisted baseline + an eval runner g
 
 ## Why this matters
 
-An LLM feature has no compiler and no type system. The only thing standing between a prompt change (or a model update you did not make) and a worse product is a set of examples with known-good behavior that you re-run. Teams skip this because "the demo works," then a model alias rolls forward, accuracy drops, and the first to notice is a customer. A golden suite turns that into a failed CI check instead.
+Last week your prompt scored 0.92. A model alias rolled forward overnight, nobody on your team touched anything, and it's 0.78 now — and a customer finds out before you do. There's no compiler or type system to catch that. The only thing between a prompt change (or a model update you didn't make) and a worse product is a set of examples with known-good answers that you re-run on every change.
 
-The suite is only as honest as its grader. The most common eval bug is an ambiguous rubric that makes the grader itself wrong, so you measure grader noise and call it model quality. Grade deterministically wherever you can. Use an LLM judge only for things a string match genuinely cannot decide, and even then, fence it and default it to FAIL.
+The suite is only as honest as its grader. The most common eval bug is a vague rubric that makes the grader itself wrong, so you measure grader noise and call it model quality. Grade deterministically wherever you can. Reach for an LLM judge only when a string match genuinely can't decide, and even then fence it and default it to FAIL.
 
 ## What this builds
 
@@ -44,7 +44,7 @@ JSONL, one case per line. Keep the expected behavior checkable.
 
 ## Generate: the grader
 
-Deterministic graders first. They are free, fast, and never flaky:
+Deterministic graders first. They don't cost a token and they don't flake:
 
 ```python
 def grade(expect, output):
@@ -105,10 +105,10 @@ Start the floor where you actually are (maybe 0.60), and ratchet up as the suite
 
 ## Self-check
 
-- Include one **known-failing** case and confirm the runner exits non-zero. A suite that cannot fail is measuring nothing.
+- Include one **known-failing** case and confirm the runner exits non-zero. If the suite can't fail, it isn't measuring anything.
 - Run the suite twice with a deterministic-only set. Same score both times, or your "deterministic" graders are not.
 - For the LLM judge: hand-label 20 cases yourself, run the judge, confirm >85% agreement before you trust it. If it disagrees with you, fix the rubric, not the model.
-- Confirm the baseline file is committed. A baseline that lives only on your machine gates nothing in CI.
+- Confirm the baseline file is committed. If it only exists on your machine, CI has nothing to gate against.
 
 ## Next
 

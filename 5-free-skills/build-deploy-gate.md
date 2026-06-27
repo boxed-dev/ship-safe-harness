@@ -10,9 +10,9 @@ output: lib/deploy-gate.sh (or equivalent) + a preflight secret scan
 
 ## Why this matters
 
-Two failure classes ship constantly from vibe-coded projects. First, deploying the working tree: code that was never committed, never reviewed, never on `origin`, now running in production, impossible to reproduce. Second, a secret riding along in that deploy because nothing scanned for it. Both are invisible until the incident.
+Two failures ship constantly from vibe-coded projects. One: deploying the working tree — code that was never committed, never reviewed, never on `origin`, now running in production and impossible to reproduce. Two: a secret riding along because nothing scanned for it. Both stay invisible until the incident.
 
-A deploy gate makes the unsafe deploy the one that takes extra effort. The default is a dry-run. Shipping requires `--confirm`. It refuses to deploy anything that is not reachable from `origin`. It scans for secrets first and refuses on any hit. And critically, it **fails closed**: if it is offline, or `gitleaks` is not installed, it refuses rather than waving the deploy through. A gate that skips its check when a tool is missing is not a gate.
+A deploy gate makes the unsafe deploy the one that takes extra effort. Default is a dry-run; shipping needs `--confirm`. It won't deploy anything that isn't reachable from `origin`. It scans for secrets first and refuses on any hit. And it **fails closed** — if it's offline, or `gitleaks` isn't installed, it refuses instead of waving the deploy through. A gate that skips its check when a tool is missing isn't protecting anything.
 
 ## What this builds
 

@@ -10,9 +10,9 @@ output: test/selftest.sh that prints "N passed, 0 failed"
 
 ## Why this matters
 
-A gate you have never seen fail is not a control. It is a belief. The most common way harnesses lie is by passing for the wrong reason: a check that exits 0 because its input was empty, a "fail-closed" branch that actually falls through, a regression gate reading a baseline file that does not exist and treating "0" as "fine." You find these only by feeding each gate a known-bad input and asserting it refuses.
+If you've never seen a gate fail, you don't actually know it works — you're trusting it. Harnesses usually lie by passing for the wrong reason: a check that exits 0 because its input was empty, a "fail-closed" branch that quietly falls through, a regression gate reading a baseline file that doesn't exist and treating the missing "0" as fine. You catch these only by feeding each gate a known-bad input and asserting it refuses.
 
-This is the difference between "I built gates" and "here are 27 assertions, all green, that you can run yourself in two seconds with no production access." The second one is what makes the whole harness credible. It is also what makes it safe to change: when you edit a gate, the self-test tells you instantly if you broke its refusal.
+That's the gap between "I built gates" and "here's a suite of assertions, all green, that you can run yourself in two seconds with no production access." The second one is what makes the harness credible, and it's what keeps it safe to change: edit a gate, and the self-test tells you right away if you broke its refusal.
 
 ## What this builds
 
@@ -84,15 +84,15 @@ Adapt the assertions to the gates you actually built. The pattern is fixed: **bu
 
 ## Rules
 
-- **Every gate gets at least one refusal assertion and one pass assertion.** A gate tested only on the happy path is half-tested.
-- **Stateful gates: one assertion per exit path.** If an envelope has four exits, four assertions. Three is a gap.
+- **Every gate gets at least one refusal assertion and one pass assertion.** Test only the happy path and you've barely tested it.
+- **Stateful gates: one assertion per exit path.** If an envelope has four exits, that's four assertions. Three means one path is untested.
 - **Fixtures are throwaway and built in-test** (`mktemp -d`, in-line JSON, a real `git init` for git checks). Never point a self-test at a real service or the network. If a test needs prod, the seam is wrong, go back to `find-seams`.
 - **A gate you cannot self-test gets documented as untested**, not claimed. Add it to a "Not yet self-tested" list in `HARNESS.md` so the honesty is on the record.
 
 ## Self-check
 
 - Temporarily break one gate (make its `*)` case `exit 0`). The self-test must go red. If it stays green, the assertion for that path is missing, add it.
-- Run the whole thing with no network (turn off wifi). It must still pass. Hermetic means hermetic.
+- Run it with wifi off. It must still pass. If it doesn't, a gate is reaching for the network or prod, and the seam is wrong.
 - Count: does "N passed" equal the number of refusal + pass paths across all gates? If it is lower, you have untested paths.
 
 ## Wire it in

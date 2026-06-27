@@ -1,30 +1,28 @@
-# Case Study: The 4-Week Silent Trace Outage (Existence vs. Arrival)
+# The 4-week trace outage nobody saw (health was green the whole time)
 
-> **Summary:** A production LLM SMS agent's distributed tracing was dead for roughly four weeks. The health check was green the entire time. The exporter was correctly configured and erroring on every single batch. The cause was one wrong character in a URL path. The lesson is the whole reason this kit exists: a check that something *exists* is not a check that data *arrives*.
+31,490 traces in the database. Newest one stamped `2026-05-26`. Then four weeks of nothing.
 
-This is from a system I run in production, not a public CVE. The numbers below are from a live read-only audit of the running containers and the trace database, not a reconstruction.
+This is from a system I run in production, not a public CVE. The numbers are from a live read-only audit of the running containers and the trace database.
 
 ## What happened
 
-A Python FastAPI SMS RAG agent (`milo-agent`) exports OpenTelemetry traces to a Langfuse instance for LLM observability: every prompt, retrieval, token count, and latency, the data you need to debug why the agent gave a bad answer. It was wired up correctly. The environment variable was set, the keys were valid, the exporter was running.
+`milo-agent` is a Python FastAPI SMS agent that exports OpenTelemetry traces to Langfuse: every prompt, retrieval, token count, latency. The stuff you need when a customer says "the bot told me something wrong." It was wired up right. Env var set, keys valid, exporter running.
 
-It had been failing on every export for about four weeks. `docker logs milo-agent-api` showed, every ~10 seconds, continuously:
+And it had been failing on every single export for about four weeks. `docker logs milo-agent-api` showed this, every ~10 seconds, nonstop:
 
 ```
 opentelemetry.exporter.otlp...trace_exporter: Failed to export span batch code: 404, reason: Not Found
 ```
 
-The trace database confirmed it: Langfuse's ClickHouse `traces` table held 31,490 rows, and the newest one was timestamped `2026-05-26`. Four weeks of nothing after that. Distributed LLM tracing, the thing you reach for the moment a customer says "the bot said something wrong," had been dead for a month and no one knew.
+Langfuse's ClickHouse `traces` table: 31,490 rows, newest `2026-05-26 06:33`. A month of dead tracing. The thing you reach for the moment a customer complains had been off for weeks and nobody knew.
 
-## Root cause
-
-One wrong path segment.
+## The cause: one wrong path segment
 
 ```
 OTEL_EXPORTER_OTLP_ENDPOINT=https://langfuse.milo.connectivity.cx
 ```
 
-The OTLP HTTP exporter POSTs spans to `<endpoint>/v1/traces`. But Langfuse's OTLP ingestion lives under `/api/public/otel`. So every batch went to a path that returned 404. The exporter did exactly what it was told, to the wrong door, forever.
+The OTLP HTTP exporter POSTs to `<endpoint>/v1/traces`. Langfuse's OTLP ingestion lives under `/api/public/otel`. So every batch hit a 404. The exporter did exactly what it was configured to do, against a URL that was never going to accept it.
 
 The fix was one line:
 
@@ -32,48 +30,49 @@ The fix was one line:
 OTEL_EXPORTER_OTLP_ENDPOINT=https://langfuse.milo.connectivity.cx/api/public/otel
 ```
 
-Redeploy, and traces start landing again. Roughly two minutes of work. The expensive part was the four weeks before anyone looked.
+Redeploy, traces land again. Two minutes of work. The expensive part was the month before anyone looked.
 
 ## Why nothing caught it
 
-This is the important part, and it is the pattern behind most silent production failures in AI systems.
+This is the part worth your attention, because it's the shape of most silent failures in AI systems.
 
-- **The container was healthy.** `/health` returned 200 the whole time. The process was up, serving SMS, answering customers. By every *existence* check, the system was fine.
-- **The write path had no *arrival* check.** Nothing anywhere asked "did a trace actually land in the last 24 hours?" The only signal that tracing was dead lived in a log line that scrolled past every 10 seconds, which is to say, nowhere anyone was looking.
-- **The error storm hid other errors.** The 404 spam was so constant it would have buried a genuine error in the noise. So the silent failure also degraded the detection of *loud* failures.
+The container was healthy. `/health` returned 200 the entire time. The process was up, serving SMS, answering customers. Every up/down check said fine.
 
-A green health check told the truth about the wrong question. The container existed. The data did not arrive. There was no gate that knew the difference.
+But nothing checked that traces were *arriving*. Nobody had asked "did a trace land in the last 24 hours?" The only evidence tracing was dead was a log line scrolling past every 10 seconds. Nobody reads those.
 
-## How Ship-Safe Harness catches this
+And the 404 spam made it worse. It was so constant that a real error would've drowned in it. So the silent failure was also actively degrading detection of the loud ones.
 
-- **`5-free-skills/detect-failure-classes.md`**, intake step 6, exists specifically for this. It forces the question "for every external dependency the system *writes to*, is there a check that data is arriving, or only that the endpoint is reachable?" An unmonitored write path is logged as a silent failure class before it bites.
-- **The readiness checklist, items 4 and 5**, are this incident turned into a tickbox: distinguish existence from arrival; put a freshness watchdog on every silent write path.
-- **The harness `post-deploy` gate** (`deploy_assert` slot) is where the arrival check lives: after a deploy, assert the new code actually produces the side effect it is supposed to, not just that it booted.
+A green health check answered a question correctly — "is the container up?" — that wasn't the question that mattered.
 
-The freshness gate it would generate is about five lines:
+## What would have caught it
+
+A freshness check. Five lines on a cron:
 
 ```bash
-# freshness watchdog: traces must have arrived in the last 24h
-newest=$(clickhouse-client -q \
-  "SELECT max(timestamp) FROM traces" 2>/dev/null)
+# traces must have arrived in the last 24h
+newest=$(clickhouse-client -q "SELECT max(timestamp) FROM traces" 2>/dev/null)
 age_h=$(( ( $(date +%s) - $(date -d "$newest" +%s) ) / 3600 ))
-[ "$age_h" -lt 24 ] \
-  || { echo "REFUSE/ALERT: newest trace is ${age_h}h old. Pipeline is dead."; exit 1; }
+[ "$age_h" -lt 24 ] || { echo "ALERT: newest trace is ${age_h}h old. Pipeline is dead."; exit 1; }
 ```
 
-Five lines, run on a cron, would have turned a four-week blind spot into a page within a day.
+Five lines would've turned a four-week blind spot into a page within a day.
 
-## Lessons
+In this kit:
+- `5-free-skills/detect-failure-classes.md`, intake step 6, makes you ask the exact question that was missing here: for everything the system *writes to* — a trace sink, a webhook, a queue — is there a check that data arrives, or only that the endpoint is reachable?
+- Checklist items 4 and 5 are this incident as a tickbox: existence isn't arrival; put a freshness watchdog on every write path.
+- The harness `post-deploy` gate is where that arrival check belongs — after a deploy, prove the code does the thing, not just that it booted.
 
-1. **"Configured correctly" is not "working."** The exporter was configured *perfectly*. It was also failing 100% of the time. Configuration is an existence fact; delivery is an arrival fact. Test the arrival.
-2. **Every write path needs a freshness check.** Traces, webhooks, queue drains, analytics, anything your system sends *out* and assumes lands. If nothing asserts arrival, you will find out it stopped only when you go looking during an unrelated fire.
-3. **A log line is not an alert.** "It's in the logs" means "no one knows." If it matters, it gates a deploy or it pages someone. The middle ground is a four-week outage.
-4. **Loud errors mask other loud errors.** A constant error storm is not just its own bug; it is a detector for every other bug you have turned off.
+## What I'd tell you over a coffee
 
-The broader pattern, the same one in every case study in this kit: AI systems are built to pass the demo. The demo proves the happy path *exists*. Production failures live in the paths where something was supposed to *arrive* and quietly stopped. The harness exists to assert arrival, on a schedule, fail-closed, before and after every deploy.
+- "Configured correctly" and "working" are different facts. This exporter was configured perfectly and failing 100% of the time. Test delivery, not config.
+- Every path your system writes *out* of — traces, webhooks, queue drains, analytics — needs a freshness check. Without one, you find out it stopped during some unrelated fire weeks later.
+- If something matters, it gates a deploy or it pages someone. "It's in the logs" means nobody knows.
+- A constant error storm isn't just its own bug. It's a detector you've switched off for every other bug.
+
+Same pattern as every story in this kit: AI systems get built to pass the demo. The demo proves the happy path exists. The failures live where something was supposed to arrive and quietly stopped.
 
 ## Sources
 
-- Live read-only production audit: `docker logs milo-agent-api`, Langfuse ClickHouse `traces` table (`SELECT max(timestamp)`), container `inspect` of `OTEL_EXPORTER_OTLP_ENDPOINT`.
-- OpenTelemetry OTLP/HTTP exporter spec: traces POST to `<endpoint>/v1/traces`.
+- Live read-only production audit: `docker logs milo-agent-api`, Langfuse ClickHouse `traces` (`SELECT max(timestamp)`), container inspect of `OTEL_EXPORTER_OTLP_ENDPOINT`.
+- OpenTelemetry OTLP/HTTP spec: traces POST to `<endpoint>/v1/traces`.
 - Langfuse OTLP ingestion path: `/api/public/otel`.

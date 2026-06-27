@@ -10,9 +10,9 @@ output: FAILURE-CLASSES.md (ranked list, each row mapped to a future gate)
 
 ## Why this matters
 
-A harness built from theory tests the wrong things. It checks what the framework's tutorial checks, not what your system actually breaks on. Every gate worth having traces back to a real failure: a customer who got a wrong answer, a job stuck in a dead-letter queue, a deploy that shipped the working tree, a trace pipeline that died and nobody noticed for a month.
+A harness built from theory tests the wrong things — whatever the framework tutorial tests, instead of whatever your system actually breaks on. The gates worth having trace back to a real failure: a customer who got a wrong answer, a job stuck in a dead-letter queue, a deploy that shipped uncommitted code, a trace pipeline dead for a month.
 
-So you do not start by writing tests. You start by finding the failures that already happened. Let the failure modes emerge from evidence, then build one gate per class. Vendor-default metrics ("accuracy", "latency") are where teams start and why their evals pass while their product fails users. Production has already told you what to test. Read what it said.
+So don't start by writing tests. Start by listing what's already broken. Production has the list — incident notes, dead-letter rows, the last thing a customer complained about. Pull it first, because if you start from generic metrics like accuracy and latency you'll end up with evals that pass while the product fails users.
 
 ## What this builds
 

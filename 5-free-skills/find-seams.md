@@ -10,11 +10,11 @@ output: a registry file (services.json or equivalent) + a documented seam env va
 
 ## Why this matters
 
-A gate that can only be tested by running it against production is not a gate you will test. It is a gate you will run once, eyeball, and trust forever. The single decision that separates a harness that proves itself from one that merely claims things is a **seam**: one place you can swap real inputs for a fixture without editing the gate.
+If a gate can only be tested against production, you'll test it once, eyeball the output, and trust it forever after. What lets you actually test it is a **seam**: one place you can swap real inputs for a fixture without touching the gate's code.
 
-Feathers defines a seam as "a place where you can alter behavior without editing in that place." For a harness, the cleanest seam is one environment variable that points at the registry of what to check. In production it points at the real registry. In a self-test it points at a throwaway fixture you built two lines earlier. Same gate code, controlled input. That is what lets 20+ gate tests run in milliseconds with no prod, no network, no secrets.
+Feathers calls a seam "a place where you can alter behavior without editing in that place." For a harness the cleanest one is a single environment variable pointing at the registry of what to check. In production it points at the real registry; in a self-test it points at a throwaway fixture you built two lines earlier. Same gate, controlled input. That's what lets dozens of gate tests run in milliseconds with no prod, no network, no secrets.
 
-If you skip this step, every later skill produces gates you cannot test, and the harness fails its own item 29.
+Skip this and every later skill produces gates you can't test.
 
 ## What this builds
 
@@ -89,7 +89,7 @@ if not os.path.exists(reg_path):
 registry = json.load(open(reg_path))
 ```
 
-That single `HARNESS_REG` lookup is the seam. Document it in `HARNESS.md`: "every gate reads the registry through `$HARNESS_REG`; default `services.json`; override to a fixture to test a gate."
+That single `HARNESS_REG` lookup is the seam. Write it down in `HARNESS.md`: every gate reads the registry through `$HARNESS_REG`, default `services.json`, override it to a fixture to test a gate.
 
 ## Self-check
 
