@@ -143,11 +143,10 @@ These skills generate a harness. What they can't do is tell *your* team which fa
 
 If you've shipped an AI feature from a working demo and want a second set of eyes on what fails silently before you scale, that's the work.
 
-→ **[ your contact — set this: email / cal.com link / X DM ]**
+I take on a few harness reviews a quarter: I run this checklist against your system and tell you which of the 40 you're actually missing, and why.
 
-<!-- TODO before publishing: replace the line above with a real contact + add your GitHub/X handle.
-     The strategy audit's recommended CTA: a "harness review" diagnostic with light scarcity, e.g.
-     "I take on a few harness reviews each quarter — I run this checklist against your system and tell you
-      which of the 40 you're actually missing, and why." -->
+→ **project-stormy@proton.me**
+
+<!-- TODO before publishing: confirm this is the contact you want public, and add your GitHub/X handle next to the name above. -->
 
 If this saved you from scaling something that fails silently, star the repo and send it to whoever shipped an AI feature straight from the demo.
