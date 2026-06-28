@@ -137,7 +137,7 @@ It's also not a substitute for real testing discipline if you're in a regulated 
 
 ## Who made this
 
-I'm Rishabh. I build and operate LLM systems in production. The 4-week trace outage in the case study is from a system I run (`milo-agent`, a multi-tenant SMS agent), not a reconstruction. The harness patterns in these skills — the seam, the fail-closed deploy gate, the freshness watchdog — are the ones I actually use.
+I'm [Rishabh Kumar](https://rsbk.cc) ([@rispectrum](https://x.com/rispectrum)). I build and operate LLM systems in production — production RAG, autonomous email/voice agents, multi-agent orchestration. The 4-week trace outage in the case study is from a system I run (`milo-agent`, a multi-tenant SMS agent), not a reconstruction. The harness patterns in these skills — the seam, the fail-closed deploy gate, the freshness watchdog — are the ones I actually use.
 
 These skills generate a harness. What they can't do is tell *your* team which failure classes actually matter for *your* system, or pressure-test the harness you end up with. That judgment is the part I do for teams.
 
@@ -145,8 +145,6 @@ If you've shipped an AI feature from a working demo and want a second set of eye
 
 I take on a few harness reviews a quarter: I run this checklist against your system and tell you which of the 40 you're actually missing, and why.
 
-→ **project-stormy@proton.me**
-
-<!-- TODO before publishing: confirm this is the contact you want public, and add your GitHub/X handle next to the name above. -->
+→ **project-stormy@proton.me** · [rsbk.cc](https://rsbk.cc) · [@rispectrum](https://x.com/rispectrum)
 
 If this saved you from scaling something that fails silently, star the repo and send it to whoever shipped an AI feature straight from the demo.
