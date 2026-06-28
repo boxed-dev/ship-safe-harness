@@ -145,6 +145,6 @@ If you've shipped an AI feature from a working demo and want a second set of eye
 
 I take on a few harness reviews a quarter: I run this checklist against your system and tell you which of the 40 you're actually missing, and why.
 
-→ **project-stormy@proton.me** · [rsbk.cc](https://rsbk.cc) · [@rispectrum](https://x.com/rispectrum)
+→ **rishabh.vaaiv@gmail.com** · [rsbk.cc](https://rsbk.cc) · [@rispectrum](https://x.com/rispectrum)
 
 If this saved you from scaling something that fails silently, star the repo and send it to whoever shipped an AI feature straight from the demo.
